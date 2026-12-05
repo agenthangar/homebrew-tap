@@ -29,3 +29,7 @@ jobs:
           brew audit --strict --online agenthangar/tap/dotfiles
           brew install --build-from-source agenthangar/tap/dotfiles
           brew test agenthangar/tap/dotfiles
+      - name: Check installed t with a disposable session cache
+        run: |
+          "$(brew --prefix python@3.14)/bin/python3.14" scripts/check-t-session-cache.py \
+            "$(brew --prefix agenthangar/tap/t)/libexec"

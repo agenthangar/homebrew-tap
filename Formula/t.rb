@@ -7,8 +7,8 @@ class T < Formula
 
   desc "Coding-agent sessions in isolated Git worktrees and tmux"
   homepage "https://github.com/agenthangar/t"
-  url "https://github.com/agenthangar/t/releases/download/v0.6.21/t.tar.gz"
-  sha256 "b8cd8a9e58c813f477b7233cd613bbf3e93ee068d7bf4fc15a9402d81d678799"
+  url "https://github.com/agenthangar/t/releases/download/v0.6.22/t.tar.gz"
+  sha256 "24a78dc15961b265dfd2e6d2af76597b6d6d00dfc3de0a2c19c4045770a0ebe8"
   license "MIT"
 
   depends_on "git"
@@ -60,7 +60,7 @@ class T < Formula
     assert_match "nosleep —", shell_output("#{bin}/nosleep --help")
     assert_match "nosleep defaults", shell_output("#{bin}/nosleep config --show")
     refute_path_exists testpath/".config/nosleep/config.json"
-    system bin/"t", "session", "list", "--local"
+    assert_match "Session cache is stopped", shell_output("#{bin}/t session list --local 2>&1", 1)
     # The installer may offer instruction migration when stdin is a terminal.
     assert_match "Run t config setup", shell_output("#{bin}/t system integrate </dev/null")
     assert_equal (opt_libexec/"bin/t").to_s, (testpath/"bin/t").readlink.to_s
