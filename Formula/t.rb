@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require "timeout"
 
 class T < Formula
   include Language::Python::Shebang
@@ -60,7 +61,23 @@ class T < Formula
     assert_match "nosleep —", shell_output("#{bin}/nosleep --help")
     assert_match "nosleep defaults", shell_output("#{bin}/nosleep config --show")
     refute_path_exists testpath/".config/nosleep/config.json"
-    system bin/"t", "session", "list", "--local"
+    # Exercise listing with a cache scoped to this disposable HOME.
+    python = Formula["python@3.14"].opt_bin/"python3.14"
+    cache = libexec/"libexec/t_session_cache.py"
+    cache_runtime = Pathname(Utils.safe_popen_read(
+      python, "-c", "import runpy, sys; print(runpy.run_path(sys.argv[1])['_runtime']())", cache,
+    ).strip)
+    cache_pid = Process.spawn(python.to_s, cache.to_s, "serve-managed")
+    begin
+      Timeout.timeout(10) do
+        sleep 0.05 until (cache_runtime/"service.sock").socket?
+      end
+      system bin/"t", "session", "list", "--local"
+    ensure
+      Process.kill("TERM", cache_pid)
+      Process.wait(cache_pid)
+      cache_runtime.rmtree if cache_runtime.directory?
+    end
     # The installer may offer instruction migration when stdin is a terminal.
     assert_match "Run t config setup", shell_output("#{bin}/t system integrate </dev/null")
     assert_equal (opt_libexec/"bin/t").to_s, (testpath/"bin/t").readlink.to_s
