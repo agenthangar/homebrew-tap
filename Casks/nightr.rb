@@ -1,6 +1,6 @@
 cask "nightr" do
-  version "0.1.4"
-  sha256 "20b5aca33ce9cf631c4a6225ac6506cd7cb24e7280bf8f4cc883596cf48063ed"
+  version "0.1.5"
+  sha256 "10ee6328425576571b33e6721d4e0044e7fdd911f328a71f152ac592cb2ad3ff"
 
   url "https://github.com/agenthangar/nightr/releases/download/v#{version}/Nightr-#{version}-universal.dmg"
   name "Nightr"
