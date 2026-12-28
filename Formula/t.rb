@@ -7,8 +7,8 @@ class T < Formula
 
   desc "Coding-agent sessions in isolated Git worktrees and tmux"
   homepage "https://github.com/agenthangar/t"
-  url "https://github.com/agenthangar/t/releases/download/v0.6.25/t.tar.gz"
-  sha256 "2d048ab91e64d1a2b67160d9eaea653d25aa3be8819c5e1b999a20d193d28426"
+  url "https://github.com/agenthangar/t/releases/download/v0.6.26/t.tar.gz"
+  sha256 "f6d989a1141f8ec6ae1be04cc5da9cce95c81db955cd8eed38b53e1990cfe1b9"
   license "MIT"
 
   depends_on "git"
