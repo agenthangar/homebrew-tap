@@ -29,7 +29,8 @@ rnnr --version
 brew upgrade --formula agenthangar/tap/rnnr
 ```
 
-The formula links `rnnr` and keeps its runtime inside the keg. The `t` formula
+The formula installs `fzf` for the interactive pickers, links `rnnr` and
+keeps its runtime inside the keg. The `t` formula
 continues to provide `t` and `nosleep`; the separately released macOS companion
 cask provides the app and `rn`.
 

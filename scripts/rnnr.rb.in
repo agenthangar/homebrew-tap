@@ -11,6 +11,7 @@ class Rnnr < Formula
   sha256 "$digest"
   license "MIT"
 
+  depends_on "fzf"
   depends_on "git"
   depends_on "python@3.14"
   depends_on "tmux"
@@ -71,6 +72,9 @@ class Rnnr < Formula
     assert_equal opt_libexec.to_s, marker.fetch("opt_libexec")
     assert_equal (HOMEBREW_PREFIX/"bin/brew").to_s, marker.fetch("brew")
     assert_match "rnnr v#{version}", shell_output("#{bin}/rnnr --version")
+    ENV.delete("FZF_DEFAULT_OPTS")
+    ENV.delete("FZF_DEFAULT_OPTS_FILE")
+    assert_equal "example", pipe_output("fzf --filter=example", "example\nother\n", 0).strip
     shell_output("#{bin}/rnnr system integrate </dev/null")
     assert_equal (opt_libexec/"bin/rnnr").to_s, (testpath/"bin/rnnr").readlink.to_s
     %w[t nosleep rn].each do |name|
