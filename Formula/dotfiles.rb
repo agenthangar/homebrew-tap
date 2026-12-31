@@ -4,9 +4,9 @@
 class Dotfiles < Formula
   desc "Set up AgentHangar shell configuration and utilities"
   homepage "https://github.com/agenthangar/dotfiles"
-  url "https://github.com/agenthangar/dotfiles/archive/b682ea093c7544653f16a0a48708f61fb7184ae0.tar.gz"
-  version "0.12.1"
-  sha256 "85432605db3294365bf6822340bca2c7b133b543032f06691bafbb63e460248c"
+  url "https://github.com/agenthangar/dotfiles/archive/d2d2fe3695124830afbba0786b61029f03dbd22c.tar.gz"
+  version "0.12.2"
+  sha256 "8a7cc334267ec43592a0a334ab44c98bc5d4905a9d592f573a8df3a6c0e9b64c"
   license "MIT"
 
   # The t formula must ship nosleep before this cutover is released.
