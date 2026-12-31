@@ -30,6 +30,10 @@ class Rnnr < Formula
 
   def caveats
     <<~EOS
+      To use the formula for shell integration, including after a checkout install:
+        "#{opt_libexec}/bin/rnnr" system integrate
+      Open a new terminal and check which commands are active with `type -a rnnr t rn`.
+
       Before removing the formula, check `rnnr mcp status` and move any
       registrations that use this CLI. Then detach its hooks and services:
         "#{opt_libexec}/install.sh" --uninstall

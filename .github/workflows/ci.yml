@@ -55,6 +55,24 @@ jobs:
           brew audit --strict --online --formula agenthangar/tap/rnnr
           brew install --build-from-source --formula agenthangar/tap/rnnr
           brew test agenthangar/tap/rnnr
+          rnnr_prefix="$(brew --prefix --formula agenthangar/tap/rnnr)"
+          test "$(command -v rnnr)" -ef "$rnnr_prefix/bin/rnnr"
           t_prefix="$(brew --prefix agenthangar/tap/t)"
           test "$(command -v t)" -ef "$t_prefix/bin/t"
           test "$(command -v nosleep)" -ef "$t_prefix/bin/nosleep"
+      - name: Verify independent removal and install t after rnnr
+        if: ${{ hashFiles('Formula/rnnr.rb') != '' }}
+        run: |
+          rnnr_prefix="$(brew --prefix --formula agenthangar/tap/rnnr)"
+          brew uninstall --formula agenthangar/tap/t
+          test "$(command -v rnnr)" -ef "$rnnr_prefix/bin/rnnr"
+          brew test agenthangar/tap/rnnr
+          brew install --build-from-source --formula agenthangar/tap/t
+          t_prefix="$(brew --prefix agenthangar/tap/t)"
+          test "$(command -v t)" -ef "$t_prefix/bin/t"
+          test "$(command -v nosleep)" -ef "$t_prefix/bin/nosleep"
+          test "$(command -v rnnr)" -ef "$rnnr_prefix/bin/rnnr"
+          brew uninstall --formula agenthangar/tap/rnnr
+          test "$(command -v t)" -ef "$t_prefix/bin/t"
+          test "$(command -v nosleep)" -ef "$t_prefix/bin/nosleep"
+          brew test agenthangar/tap/t
