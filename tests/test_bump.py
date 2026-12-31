@@ -147,6 +147,9 @@ class RnnrBumpTests(unittest.TestCase):
         self.assertIn('formula:     "agenthangar/tap/rnnr"', formula)
         self.assertIn('opt_libexec: opt_libexec.to_s', formula)
         self.assertIn('brew:        (HOMEBREW_PREFIX/"bin/brew").to_s', formula)
+        caveats = formula.split("  def caveats\n", 1)[1].split("  end\n", 1)[0]
+        self.assertLess(caveats.index("rnnr mcp status"), caveats.index('"#{opt_libexec}/install.sh" --uninstall'))
+        self.assertLess(caveats.index("--uninstall"), caveats.index("brew uninstall --formula agenthangar/tap/rnnr"))
         self.assertIn('DEV_REPOS[example]=\\"$HOME\\"', formula)
         self.assertIn(
             'rewrite_shebang detected_python_shebang, libexec/"bin/t", libexec/"bin/rnnr", libexec/"bin/rn"',

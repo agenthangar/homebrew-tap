@@ -28,6 +28,16 @@ class Rnnr < Formula
     bin.install_symlink libexec/"bin/rnnr"
   end
 
+  def caveats
+    <<~EOS
+      Before removing the formula, check `rnnr mcp status` and move any
+      registrations that use this CLI. Then detach its hooks and services:
+        "#{opt_libexec}/install.sh" --uninstall
+      Only after that succeeds, run:
+        brew uninstall --formula agenthangar/tap/rnnr
+    EOS
+  end
+
   test do
     ENV["HOME"] = testpath.to_s
     ENV["XDG_CONFIG_HOME"] = (testpath/".config").to_s
