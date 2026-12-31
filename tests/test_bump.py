@@ -227,6 +227,7 @@ class RnnrBumpTests(unittest.TestCase):
             (rnnr_release(omit=("t/zsh/setup.py",)), "t/zsh/setup.py"),
             (rnnr_release(omit=("t/zsh/detach_formula.py",)), "t/zsh/detach_formula.py"),
             (rnnr_release(omit=("t/libexec/t_workflow.py",)), "t/libexec/t_workflow.py"),
+            (rnnr_release(omit=("t/libexec/t_session_log.py",)), "t/libexec/t_session_log.py"),
             (rnnr_release(omit=("t/libexec/t_progress.py",)), "t/libexec/t_progress.py"),
             (rnnr_release(omit=("t/libexec/task-router/index.js",)), "t/libexec/task-router/index.js"),
             (rnnr_release(omit=("t/share/runners/broker.yml",)), "t/share/runners/broker.yml"),

@@ -107,3 +107,36 @@ class CoexistenceTests(unittest.TestCase):
         with patch.object(coexistence, "brew", brew_with_collision):
             with self.assertRaisesRegex(RuntimeError, r"t resolves to .*expected .*?/bin/t"):
                 coexistence.check()
+
+    def test_published_cask_download_and_survival_in_both_orders(self):
+        app = self.root / "rnnr.app"
+        backend = app / "Contents/Resources/backend/bin/rn"
+        link = self.bin / "rn"
+        events = []
+
+        def brew_with_cask(action, *args):
+            if args != ("--cask", RNNR):
+                return self.brew(action, *args)
+            events.append((action, RNNR in self.installed))
+            if action == "install":
+                backend.parent.mkdir(parents=True)
+                backend.touch(mode=0o755)
+                link.symlink_to(backend)
+            elif action == "uninstall":
+                link.unlink()
+                backend.unlink()
+                for folder in backend.parents:
+                    folder.rmdir()
+                    if folder == app:
+                        break
+            else:
+                self.assertEqual(action, "fetch")
+
+        with patch.object(coexistence, "APP", app), patch.object(coexistence, "brew", brew_with_cask):
+            coexistence.check(with_cask=True)
+        self.assertEqual(events, [
+            ("fetch", False), ("install", False), ("uninstall", True),
+            ("install", True), ("uninstall", False),
+        ])
+        self.assertEqual(self.installed, {T, DOTFILES})
+        self.assertFalse(link.is_symlink())

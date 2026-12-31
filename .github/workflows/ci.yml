@@ -53,7 +53,12 @@ jobs:
           "$(brew --prefix python@3.14)/bin/python3.14" scripts/check-t-session-cache.py \
             "$(brew --prefix agenthangar/tap/t)/libexec"
       - name: Check formula coexistence in both installation orders
-        if: ${{ hashFiles('Formula/rnnr.rb') != '' }}
+        if: ${{ hashFiles('Formula/rnnr.rb', 'Casks/rnnr.rb') != '' }}
         run: |
+          test -f Formula/rnnr.rb
           brew audit --strict --online --formula agenthangar/tap/rnnr
-          python3 scripts/check-rnnr-coexistence.py
+          args=()
+          if [[ "$RUNNER_OS" == macOS && -f Casks/rnnr.rb ]]; then
+            args+=(--cask)
+          fi
+          python3 scripts/check-rnnr-coexistence.py "${args[@]}"

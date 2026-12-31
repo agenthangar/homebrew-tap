@@ -124,8 +124,11 @@ template. Later bumps change its URL and digest. The workflow uses the same
 tap-scoped GitHub App and squash auto-merge with Formula CI as the t updater.
 The updater uses `automation/rnnr-vX.Y.Z`. A retry checks that the branch is
 one commit on the reviewed base and its entire tree matches the generated
-formula change. If either has moved, inspect the branch before retrying.
-The PR head must still match when enabling auto-merge.
+formula change. The PR head must still match when enabling auto-merge. If
+`main` advanced, compare the entire branch to its original base. After confirming
+it contains only the obsolete generated change, close its unmerged PR, delete
+that `automation/rnnr-vX.Y.Z` branch, then dispatch the workflow again for the
+same verified tag. Preserve and investigate any unrelated commits.
 
 For manual recovery, run the workflow with the exact published CLI tag, or set
 `tag` to that tag and verify locally before opening a formula PR:
@@ -140,7 +143,9 @@ git status --short -- Formula/rnnr.rb
 The macOS companion has its own release gate. The app release process signs,
 notarizes and staples the universal DMG, and generates a cask using its
 versioned URL and SHA-256. Verify the published DMG against that cask and review
-it in a separate `Casks/rnnr.rb` PR. On a disposable Mac, check both installation
+it in a separate `Casks/rnnr.rb` PR. Once the cask is present, macOS CI fetches
+the published image, checks both installation orders and verifies the surviving
+commands after each removal. On a disposable Mac, check both installation
 orders, upgrades, and removal of each package: the cask's app and `rn`, the
 formula's `rnnr`, and the existing `t` and `nosleep` should keep their respective
 owners, and client settings should survive package changes.

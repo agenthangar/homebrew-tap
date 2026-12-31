@@ -49,7 +49,7 @@ INSTALL_FILES = """
 """.split() + [f"libexec/t_{module}.py" for module in """
     core dev remote mcp_policy mcp_setup workflow_install workflow_hook workflow_sessions
     workflow workflow_context workflow_sync design_system channel openevals models model_library
-    session_inference bridge picker_unified dashboard inference_activity watch_activity watch_jobs
+    session_inference session_log bridge picker_unified dashboard inference_activity watch_activity watch_jobs
     assignment_host opencode_assignment task_router desktop_resume runtime runtime_dispatch progress
     shell_setup onboarding discovery toml codex_socket opencode_inference opencode_workflow issue
     resume_source lifecycle managed_agent codex_store codex_ownership history candidates config_path
