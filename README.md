@@ -95,10 +95,15 @@ After publishing the immutable CLI release with `rnnr.tar.gz` and `SHA256SUMS`,
 `agenthangar/rnnr` dispatches `rnnr-release` with `repository: agenthangar/rnnr`
 and `tag: vX.Y.Z`. [Update rnnr formula](.github/workflows/update-rnnr-formula.yml)
 verifies the assets at that exact tag. The archive must contain the `t/` runtime
-tree, matching version and installer markers, and the Python entry points `t`,
-`rnnr`, and `rn`. Only then does the script generate `Formula/rnnr.rb` from the
+tree, matching version and installer markers, executable installer and hooks,
+shell and runtime helpers, and the Python entry points `t`, `rnnr`, and `rn`.
+Only then does the script generate `Formula/rnnr.rb` from the
 template. Later bumps change its URL and digest. The workflow uses the same
 tap-scoped GitHub App and squash auto-merge with Formula CI as the t updater.
+The updater uses `automation/rnnr-vX.Y.Z`. A retry checks that the branch is
+one commit on the reviewed base and its entire tree matches the generated
+formula change. If either has moved, inspect the branch before retrying.
+The PR head must still match when enabling auto-merge.
 
 For manual recovery, run the workflow with the exact published CLI tag, or set
 `tag` to that tag and verify locally before opening a formula PR:

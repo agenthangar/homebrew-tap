@@ -15,6 +15,22 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+        if: startsWith(github.head_ref, 'automation/rnnr-')
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+      - name: Reverify the automation head against the base and published release
+        if: startsWith(github.head_ref, 'automation/rnnr-')
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 scripts/bump.py --formula rnnr --version "${HEAD_REF#automation/rnnr-}"
+          git add -- Formula/rnnr.rb
+          git fetch --no-tags --depth=2 origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          test "$(git show -s --format='%T %P' FETCH_HEAD)" = "$(git write-tree) $(git rev-parse HEAD)"
+      - uses: actions/checkout@v7
       - uses: Homebrew/actions/setup-homebrew@fd832223f9f99ebf0244dd20658680e5d4aca049 # 2026.08.03.2
         with:
           core: true

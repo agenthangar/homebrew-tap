@@ -25,6 +25,20 @@ RNNR_TEMPLATE = ROOT / "scripts/rnnr.rb.in"
 MAX_ARCHIVE = 64 * 1024 * 1024
 MAX_MEMBERS = 2000
 PYTHON_SHEBANG = re.compile(rb"#! ?/usr/bin/(?:env )?python3(?:\.[0-9]{1,2})?\n")
+# Capability 1 must actually let a user integrate the package. Check the
+# entry points without executing downloaded code in the release writer.
+INSTALL_EXECUTABLES = (
+    "install.sh", "bin/t-session-start", "bin/t-workflow-hook", "bin/claude-stamp-tmux",
+    "bin/cursor-beam", "bin/nosleep",
+)
+INSTALL_FILES = (
+    "t.plugin.zsh", "local.zsh.example", "zsh/setup.py", "zsh/rnnr.zsh", "zsh/peer.zsh",
+    "zsh/lifecycle.zsh", "ui/fzf.sh", "claude/settings.json.example", "claude/commands/tpush.md",
+    "claude/commands/tpop.md", "codex/prompts/tpush.md", "codex/prompts/tpop.md",
+    "libexec/t_core.py", "libexec/t_dev.py", "libexec/t_remote.py", "libexec/t_mcp_policy.py",
+    "libexec/t_mcp_setup.py", "libexec/t_workflow_install.py", "libexec/t_workflow_hook.py",
+    "libexec/t_runtime.py", "libexec/t_session_cache.py", "libexec/t_background.py",
+)
 
 
 def release_base(formula):
@@ -82,8 +96,8 @@ def _verify_rnnr_members(tar, contents):
                 or any(part in ("", ".", "..") for part in parts)
                 or "\\" in name or "\0" in name or len(name) > 4096 or key in members):
             raise ValueError("unsafe or duplicate rnnr archive path: " + name)
-        if key.split("/")[:2] == ["t", ".t-homebrew"]:
-            raise ValueError("rnnr archive must not supply .t-homebrew")
+        if len(parts) > 1 and parts[1].casefold() in (".t-homebrew", ".t-beta-channel", ".rnnr-app-backend"):
+            raise ValueError("rnnr archive must not supply " + parts[1])
         if (member.type not in (tarfile.REGTYPE, tarfile.AREGTYPE, tarfile.DIRTYPE)
                 or member.sparse is not None or member.mode & 0o7000 or member.size < 0):
             raise ValueError("rnnr archive has an unsupported member: " + name)
@@ -104,6 +118,13 @@ def _verify_rnnr_members(tar, contents):
         with tar.extractfile(member) as file:
             if not PYTHON_SHEBANG.fullmatch(file.readline(128)):
                 raise ValueError("rnnr archive needs a Python 3 shebang in " + name)
+    for asset in (*INSTALL_EXECUTABLES, *INSTALL_FILES):
+        name = "t/" + asset
+        member = members.get(name)
+        mode = 0o500 if asset in INSTALL_EXECUTABLES else 0o400
+        if (not member or member.name != name or not member.isfile() or not member.size
+                or member.mode & mode != mode):
+            raise ValueError("missing or unusable rnnr installer asset: " + name)
 
 
 def verify(archive, sums, expected_version=None, *, formula="t"):

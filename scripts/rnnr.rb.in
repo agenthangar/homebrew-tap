@@ -34,6 +34,17 @@ class Rnnr < Formula
     ENV["XDG_DATA_HOME"] = (testpath/".local/share").to_s
     ENV["XDG_CACHE_HOME"] = (testpath/".cache").to_s
     ENV["XDG_STATE_HOME"] = (testpath/".local/state").to_s
+    ENV["XDG_RUNTIME_DIR"] = ENV.fetch("HOMEBREW_TEMP")
+    ENV["TMUX_TMPDIR"] = ENV.fetch("HOMEBREW_TEMP")
+    ENV["ZDOTDIR"] = testpath.to_s
+    ENV["CODEX_HOME"] = (testpath/".codex").to_s
+    ENV["CLAUDE_CONFIG_DIR"] = (testpath/".claude").to_s
+    ENV["T_LOCAL_RC"] = (testpath/".config/t/local.zsh").to_s
+    ENV["T_NO_MCP"] = "1"
+    ENV["T_NO_CODEX_HOOKS"] = "1"
+    ENV["T_NO_TRUST"] = "1"
+    ENV["T_NO_PERMISSIONS"] = "1"
+    ENV["TMUX"] = ""
     ENV["T_NO_UPDATE_CHECK"] = "1"
     assert_equal ["rnnr"], bin.children.map { |entry| entry.basename.to_s }
     assert_predicate bin/"rnnr", :symlink?
@@ -46,5 +57,13 @@ class Rnnr < Formula
     assert_equal opt_libexec.to_s, marker.fetch("opt_libexec")
     assert_equal (HOMEBREW_PREFIX/"bin/brew").to_s, marker.fetch("brew")
     assert_match "rnnr v#{version}", shell_output("#{bin}/rnnr --version")
+    shell_output("#{bin}/rnnr system integrate </dev/null")
+    assert_equal (opt_libexec/"bin/rnnr").to_s, (testpath/"bin/rnnr").readlink.to_s
+    %w[t nosleep rn].each do |name|
+      refute_predicate testpath/"bin/#{name}", :symlink?
+    end
+    (testpath/".config/t").mkpath
+    File.write(testpath/".config/t/local.zsh", "DEV_REPOS[example]=\"$HOME\"\n")
+    assert_equal testpath.realpath.to_s, shell_output("#{testpath}/bin/rnnr repo locate example").strip
   end
 end

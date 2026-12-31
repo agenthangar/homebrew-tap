@@ -37,27 +37,6 @@ jobs:
       - name: Test bump logic
         run: python3 -m unittest discover -s tests
       - name: Open and auto-merge formula PR
-        shell: bash
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-        run: |
-          change=$(git status --porcelain -- Formula/rnnr.rb)
-          if [ -z "$change" ]; then
-            echo 'Formula is already current.'
-            exit 0
-          fi
-          title="Bump rnnr formula to $RNNR_TAG"
-          pr=$(gh pr list --base main --state open --search "\"$title\" in:title" --json title,url \
-            | jq -r --arg title "$title" 'map(select(.title == $title)) | .[0].url // empty')
-          if [ -z "$pr" ]; then
-            branch="automation/rnnr-${RNNR_TAG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git switch -c "$branch"
-            git add Formula/rnnr.rb
-            git commit -m "$title"
-            git push --set-upstream origin "$branch"
-            pr=$(gh pr create --base main --head "$branch" --title "$title" \
-              --body 'Verified the published rnnr CLI archive and SHA-256 with scripts/bump.py. Formula CI must pass before merge.')
-          fi
-          gh pr merge "$pr" --auto --squash
+        run: python3 scripts/rnnr_pr.py "$RNNR_TAG"

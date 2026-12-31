@@ -100,6 +100,16 @@ def rnnr_release(version=RNNR_TAG, capability="1", *, omit=(), extra=()):
         rnnr_member("t/.t-release-version", (version + "\n").encode()),
         rnnr_member("t/.t-install-version", (capability + "\n").encode()),
         *(rnnr_member(f"t/bin/{name}", PYTHON_SCRIPT, 0o755) for name in ("t", "rnnr", "rn")),
+        *(rnnr_member(f"t/{name}", b"#!/bin/sh\n", 0o755) for name in
+          ("install.sh", "bin/t-workflow-hook", "bin/t-session-start", "bin/nosleep",
+           "bin/claude-stamp-tmux", "bin/cursor-beam")),
+        *(rnnr_member(f"t/{name}", b"fixture\n") for name in
+          ("t.plugin.zsh", "local.zsh.example", "zsh/setup.py", "zsh/rnnr.zsh", "zsh/peer.zsh",
+           "zsh/lifecycle.zsh", "ui/fzf.sh", "claude/settings.json.example", "claude/commands/tpush.md",
+           "claude/commands/tpop.md", "codex/prompts/tpush.md", "codex/prompts/tpop.md",
+           "libexec/t_core.py", "libexec/t_dev.py", "libexec/t_mcp_setup.py", "libexec/t_mcp_policy.py",
+           "libexec/t_workflow_install.py", "libexec/t_workflow_hook.py", "libexec/t_runtime.py",
+           "libexec/t_session_cache.py", "libexec/t_background.py", "libexec/t_remote.py")),
     )
     output = io.BytesIO()
     with tarfile.open(fileobj=output, mode="w:gz") as tar:
@@ -210,6 +220,16 @@ class RnnrBumpTests(unittest.TestCase):
 
     def test_refuses_unusable_commands_and_unsafe_archive_members(self):
         cases = (
+            (rnnr_release(omit=("t/install.sh",)), "t/install.sh"),
+            (rnnr_release(omit=("t/install.sh",), extra=(rnnr_member("t/install.sh", b"#!/bin/sh\n"),)),
+             "t/install.sh"),
+            (rnnr_release(omit=("t/zsh/setup.py",)), "t/zsh/setup.py"),
+            (rnnr_release(omit=("t/libexec/t_runtime.py",)), "t/libexec/t_runtime.py"),
+            (rnnr_release(omit=("t/bin/t-session-start",)), "t/bin/t-session-start"),
+            (rnnr_release(omit=("t/zsh/rnnr.zsh",), extra=(rnnr_member("t/zsh/rnnr.zsh"),)),
+             "t/zsh/rnnr.zsh"),
+            (rnnr_release(extra=(rnnr_member("t/.t-beta-channel"),)), ".t-beta-channel"),
+            (rnnr_release(extra=(rnnr_member("t/.rnnr-app-backend"),)), ".rnnr-app-backend"),
             (rnnr_release(omit=("t/bin/rn",)), "regular executable t/bin/rn"),
             (rnnr_release(omit=("t/bin/rn",), extra=(rnnr_member("t/bin/rn", PYTHON_SCRIPT),)),
              "regular executable t/bin/rn"),
