@@ -104,6 +104,10 @@ def _unpack_gzip(archive):
     return contents
 
 
+def _member_key(name):
+    return unicodedata.normalize("NFC", name).casefold()
+
+
 def _verify_rnnr_members(tar, contents):
     members = {}
     for member in tar:
@@ -111,7 +115,7 @@ def _verify_rnnr_members(tar, contents):
             raise ValueError("rnnr archive has too many members")
         name = member.name
         parts = name.split("/")
-        key = unicodedata.normalize("NFC", name).casefold()
+        key = _member_key(name)
         if (parts[0] != "t" or (len(parts) == 1 and not member.isdir())
                 or any(part in ("", ".", "..") for part in parts)
                 or "\\" in name or "\0" in name or len(name) > 4096 or key in members):
@@ -131,7 +135,7 @@ def _verify_rnnr_members(tar, contents):
             if ancestor is not None and not ancestor.isdir():
                 raise ValueError("rnnr archive has a file as a parent: " + member.name)
     for name in ("t/bin/t", "t/bin/rnnr", "t/bin/rn"):
-        member = members.get(name)
+        member = members.get(_member_key(name))
         if (member is None or member.name != name or not member.isfile()
                 or (member.mode & 0o500) != 0o500):
             raise ValueError("rnnr archive needs a regular executable " + name)
@@ -140,7 +144,7 @@ def _verify_rnnr_members(tar, contents):
                 raise ValueError("rnnr archive needs a Python 3 shebang in " + name)
     for asset in (*INSTALL_EXECUTABLES, *INSTALL_FILES):
         name = "t/" + asset
-        member = members.get(name)
+        member = members.get(_member_key(name))
         mode = 0o500 if asset in INSTALL_EXECUTABLES else 0o400
         if (not member or member.name != name or not member.isfile() or not member.size
                 or member.mode & mode != mode):

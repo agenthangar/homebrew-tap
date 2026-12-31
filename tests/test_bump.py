@@ -215,6 +215,8 @@ class RnnrBumpTests(unittest.TestCase):
 
     def test_refuses_unusable_commands_and_unsafe_archive_members(self):
         cases = (
+            (rnnr_release(omit=("t/LICENSE",), extra=(rnnr_member("t/license", b"fixture\n"),)), "t/LICENSE"),
+            (rnnr_release(extra=(rnnr_member("t/readme.md", b"fixture\n"),)), "unsafe or duplicate"),
             (rnnr_release(omit=("t/install.sh",)), "t/install.sh"),
             (rnnr_release(omit=("t/install.sh",), extra=(rnnr_member("t/install.sh", b"#!/bin/sh\n"),)),
              "t/install.sh"),
