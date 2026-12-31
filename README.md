@@ -18,6 +18,21 @@ You can also add this tap once with `brew tap agenthangar/tap`, then use `brew i
 
 To update, run `t system update` or `brew upgrade agenthangar/tap/t`. The formula is sourced from t's versioned GitHub release archive and its published SHA-256 digest.
 
+## rnnr
+
+Once the first verified [rnnr](https://github.com/agenthangar/rnnr) CLI release
+has been added to the tap:
+
+```sh
+brew install --formula agenthangar/tap/rnnr
+rnnr --version
+brew upgrade --formula agenthangar/tap/rnnr
+```
+
+The formula links `rnnr` and keeps its runtime inside the keg. The `t` formula
+continues to provide `t` and `nosleep`; the separately released macOS companion
+cask provides the app and `rn`.
+
 ## dotfiles
 
 ```sh
@@ -73,3 +88,32 @@ git diff -- Formula/t.rb
 ```
 
 The bump script checks the release and installer markers and changes only the formula URL and digest. Publish the release assets before updating the formula so Homebrew never points to missing files.
+
+## Updating the rnnr formula
+
+After publishing the immutable CLI release with `rnnr.tar.gz` and `SHA256SUMS`,
+`agenthangar/rnnr` dispatches `rnnr-release` with `repository: agenthangar/rnnr`
+and `tag: vX.Y.Z`. [Update rnnr formula](.github/workflows/update-rnnr-formula.yml)
+verifies the assets at that exact tag. The archive must contain the `t/` runtime
+tree, matching version and installer markers, and the Python entry points `t`,
+`rnnr`, and `rn`. Only then does the script generate `Formula/rnnr.rb` from the
+template. Later bumps change its URL and digest. The workflow uses the same
+tap-scoped GitHub App and squash auto-merge with Formula CI as the t updater.
+
+For manual recovery, run the workflow with the exact published CLI tag, or set
+`tag` to that tag and verify locally before opening a formula PR:
+
+```sh
+python3 scripts/bump.py --formula rnnr --version "$tag" --dry-run
+python3 scripts/bump.py --formula rnnr --version "$tag"
+python3 -m unittest discover -s tests
+git status --short -- Formula/rnnr.rb
+```
+
+The macOS companion has its own release gate. The app release process signs,
+notarizes and staples the universal DMG, and generates a cask using its
+versioned URL and SHA-256. Verify the published DMG against that cask and review
+it in a separate `Casks/rnnr.rb` PR. On a disposable Mac, check both installation
+orders, upgrades, and removal of each package: the cask's app and `rn`, the
+formula's `rnnr`, and the existing `t` and `nosleep` should keep their respective
+owners, and client settings should survive package changes.

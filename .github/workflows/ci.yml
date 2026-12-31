@@ -33,3 +33,12 @@ jobs:
         run: |
           "$(brew --prefix python@3.14)/bin/python3.14" scripts/check-t-session-cache.py \
             "$(brew --prefix agenthangar/tap/t)/libexec"
+      - name: Install and test rnnr alongside t
+        if: ${{ hashFiles('Formula/rnnr.rb') != '' }}
+        run: |
+          brew audit --strict --online --formula agenthangar/tap/rnnr
+          brew install --build-from-source --formula agenthangar/tap/rnnr
+          brew test agenthangar/tap/rnnr
+          t_prefix="$(brew --prefix agenthangar/tap/t)"
+          test "$(command -v t)" -ef "$t_prefix/bin/t"
+          test "$(command -v nosleep)" -ef "$t_prefix/bin/nosleep"

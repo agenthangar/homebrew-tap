@@ -1,0 +1,63 @@
+name: Update rnnr formula
+on:
+  repository_dispatch:
+    types: [rnnr-release]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published rnnr CLI release tag (vX.Y.Z)
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: update-rnnr-formula
+  cancel-in-progress: false
+jobs:
+  bump:
+    if: github.event_name == 'workflow_dispatch' || github.event.client_payload.repository == 'agenthangar/rnnr'
+    runs-on: ubuntu-latest
+    env:
+      RNNR_TAG: ${{ github.event.client_payload.tag || inputs.tag }}
+    steps:
+      - name: Get tap-scoped GitHub App token
+        id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.T_FORMULA_APP_CLIENT_ID }}
+          private-key: ${{ secrets.T_FORMULA_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          token: ${{ steps.app.outputs.token }}
+      - name: Verify published release and create or bump formula
+        run: python3 scripts/bump.py --formula rnnr --version "$RNNR_TAG"
+      - name: Test bump logic
+        run: python3 -m unittest discover -s tests
+      - name: Open and auto-merge formula PR
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          change=$(git status --porcelain -- Formula/rnnr.rb)
+          if [ -z "$change" ]; then
+            echo 'Formula is already current.'
+            exit 0
+          fi
+          title="Bump rnnr formula to $RNNR_TAG"
+          pr=$(gh pr list --base main --state open --search "\"$title\" in:title" --json title,url \
+            | jq -r --arg title "$title" 'map(select(.title == $title)) | .[0].url // empty')
+          if [ -z "$pr" ]; then
+            branch="automation/rnnr-${RNNR_TAG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git switch -c "$branch"
+            git add Formula/rnnr.rb
+            git commit -m "$title"
+            git push --set-upstream origin "$branch"
+            pr=$(gh pr create --base main --head "$branch" --title "$title" \
+              --body 'Verified the published rnnr CLI archive and SHA-256 with scripts/bump.py. Formula CI must pass before merge.')
+          fi
+          gh pr merge "$pr" --auto --squash

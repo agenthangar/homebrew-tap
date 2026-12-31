@@ -1,5 +1,7 @@
 """Offline checks for the maintainer release bump command."""
 
+from contextlib import redirect_stderr, redirect_stdout
+import gzip
 import hashlib
 import importlib.util
 import io
@@ -7,7 +9,7 @@ from pathlib import Path
 import tarfile
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts/bump.py"
 spec = importlib.util.spec_from_file_location("bump", SCRIPT)
@@ -73,6 +75,177 @@ class BumpTests(unittest.TestCase):
                 "https://github.com/agenthangar/t/releases/download/v0.3.0/t.tar.gz",
                 "https://github.com/agenthangar/t/releases/download/v0.3.0/SHA256SUMS",
             ])
+
+
+RNNR_TAG = "v42.7.10"
+PYTHON_SCRIPT = b"#!/usr/bin/env python3\nprint('fixture')\n"
+
+
+def rnnr_member(name, data=b"", mode=0o644, *, kind=tarfile.REGTYPE, link=""):
+    member = tarfile.TarInfo(name)
+    member.mode = mode
+    member.type = kind
+    member.linkname = link
+    member.size = len(data)
+    return member, io.BytesIO(data)
+
+
+def rnnr_checksums(archive):
+    digest = hashlib.sha256(archive).hexdigest()
+    return (digest + "  rnnr.tar.gz\n").encode()
+
+
+def rnnr_release(version=RNNR_TAG, capability="1", *, omit=(), extra=()):
+    entries = (
+        rnnr_member("t/.t-release-version", (version + "\n").encode()),
+        rnnr_member("t/.t-install-version", (capability + "\n").encode()),
+        *(rnnr_member(f"t/bin/{name}", PYTHON_SCRIPT, 0o755) for name in ("t", "rnnr", "rn")),
+    )
+    output = io.BytesIO()
+    with tarfile.open(fileobj=output, mode="w:gz") as tar:
+        for member, data in entries:
+            if member.name not in omit:
+                tar.addfile(member, data)
+        for member, data in extra:
+            tar.addfile(member, data)
+    archive = output.getvalue()
+    return archive, rnnr_checksums(archive)
+
+
+class RnnrBumpTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.formula = Path(directory.name) / "rnnr.rb"
+        formula = patch.object(bump, "RNNR_FORMULA", self.formula)
+        formula.start()
+        self.addCleanup(formula.stop)
+
+    def run_bump(self, assets, tag=RNNR_TAG, *options):
+        with patch.object(bump, "download", side_effect=assets) as downloaded:
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as errors:
+                result = bump.main(["--formula", "rnnr", "--version", tag, *options])
+        return result, errors.getvalue(), downloaded.call_args_list
+
+    def test_creates_formula_only_after_verification(self):
+        assets = rnnr_release(extra=(rnnr_member("t", mode=0o755, kind=tarfile.DIRTYPE),))
+        result, errors, urls = self.run_bump(assets, RNNR_TAG, "--dry-run")
+        self.assertEqual(result, 0, errors)
+        self.assertFalse(self.formula.exists())
+        base = f"https://github.com/agenthangar/rnnr/releases/download/{RNNR_TAG}"
+        self.assertEqual(urls, [call(f"{base}/rnnr.tar.gz"), call(f"{base}/SHA256SUMS")])
+
+        result, errors, _ = self.run_bump(assets)
+        self.assertEqual(result, 0, errors)
+        formula = self.formula.read_text()
+        self.assertIn(f'  url "{base}/rnnr.tar.gz"', formula)
+        self.assertIn('  sha256 "' + hashlib.sha256(assets[0]).hexdigest() + '"', formula)
+        self.assertIn('formula:     "agenthangar/tap/rnnr"', formula)
+        self.assertIn('opt_libexec: opt_libexec.to_s', formula)
+        self.assertIn('brew:        (HOMEBREW_PREFIX/"bin/brew").to_s', formula)
+        self.assertIn(
+            'rewrite_shebang detected_python_shebang, libexec/"bin/t", libexec/"bin/rnnr", libexec/"bin/rn"',
+            formula,
+        )
+        links = [line.strip() for line in formula.splitlines() if "install_symlink" in line]
+        self.assertEqual(links, ['bin.install_symlink libexec/"bin/rnnr"'])
+
+    def test_updates_only_the_existing_release_pins(self):
+        old_tag = "v42.7.9"
+        result, errors, _ = self.run_bump(rnnr_release(old_tag), old_tag)
+        self.assertEqual(result, 0, errors)
+        initial = self.formula.read_text()
+        assets = rnnr_release()
+        result, errors, _ = self.run_bump(assets)
+        self.assertEqual(result, 0, errors)
+        updated = self.formula.read_text()
+        self.assertEqual(updated, initial.replace(old_tag, RNNR_TAG, 1).replace(
+            bump.SHA_LINE.search(initial).group(1), hashlib.sha256(assets[0]).hexdigest(), 1))
+        with patch.object(bump, "_write_formula") as write:
+            result, errors, _ = self.run_bump(assets)
+            self.assertEqual(result, 0, errors)
+            write.assert_not_called()
+
+    def test_refuses_downgrades_and_changed_digest_for_the_same_tag(self):
+        result, errors, _ = self.run_bump(rnnr_release())
+        self.assertEqual(result, 0, errors)
+        original = self.formula.read_bytes()
+        old_tag = "v42.7.9"
+        result, errors, _ = self.run_bump(rnnr_release(old_tag), old_tag)
+        self.assertEqual(result, 1)
+        self.assertIn("refusing to downgrade", errors)
+        changed = rnnr_release(extra=(rnnr_member("t/file", b"changed"),))
+        result, errors, _ = self.run_bump(changed)
+        self.assertEqual(result, 1)
+        self.assertIn("refusing to change the published digest", errors)
+        self.assertEqual(self.formula.read_bytes(), original)
+
+    def test_requires_an_exact_cli_release_tag_before_downloading(self):
+        with patch.object(bump, "download") as download, redirect_stderr(io.StringIO()):
+            for args in ([], ["--version", "rnnr-v42.7.10"], ["--version", "v42.7.10-beta.1"]):
+                with self.subTest(args=args), self.assertRaises(SystemExit) as error:
+                    bump.main(["--formula", "rnnr", *args])
+                self.assertEqual(error.exception.code, 2)
+        download.assert_not_called()
+        self.assertFalse(self.formula.exists())
+
+    def test_refuses_unpublished_or_unverified_assets_before_creating_formula(self):
+        archive, sums = rnnr_release()
+        cases = (
+            ([OSError("archive unavailable")], "archive unavailable"),
+            ([archive, OSError("checksum unavailable")], "checksum unavailable"),
+            ((archive, sums + sums), "exactly once"),
+            ((archive, sums.replace(b"rnnr.tar.gz", b"t.tar.gz")), "exactly once"),
+            ((archive + b"changed", sums), "SHA-256 mismatch"),
+            (rnnr_release("v42.7.11"), "unexpected release version"),
+            (rnnr_release(capability="2"), "installer capability"),
+            (rnnr_release(omit=("t/.t-install-version",)), "regular .t-install-version"),
+        )
+        for assets, error in cases:
+            with self.subTest(error=error):
+                result, errors, _ = self.run_bump(assets)
+                self.assertEqual(result, 1)
+                self.assertIn(error, errors)
+                self.assertFalse(self.formula.exists())
+
+    def test_refuses_unusable_commands_and_unsafe_archive_members(self):
+        cases = (
+            (rnnr_release(omit=("t/bin/rn",)), "regular executable t/bin/rn"),
+            (rnnr_release(omit=("t/bin/rn",), extra=(rnnr_member("t/bin/rn", PYTHON_SCRIPT),)),
+             "regular executable t/bin/rn"),
+            (rnnr_release(omit=("t/bin/t",), extra=(rnnr_member("t/bin/t", b"#!/bin/sh\n", 0o755),)),
+             "Python 3 shebang in t/bin/t"),
+            (rnnr_release(extra=(rnnr_member("rnnr/file"),)), "unsafe or duplicate"),
+            (rnnr_release(extra=(rnnr_member("t/../escape"),)), "unsafe or duplicate"),
+            (rnnr_release(extra=(rnnr_member("t/.t-release-version", b"duplicate"),)), "unsafe or duplicate"),
+            (rnnr_release(extra=(rnnr_member("t/bin/RN", PYTHON_SCRIPT, 0o755),)), "unsafe or duplicate"),
+            (rnnr_release(extra=(rnnr_member("t/bin"),)), "file as a parent"),
+            (rnnr_release(extra=(rnnr_member("t/.t-homebrew"),)), "must not supply .t-homebrew"),
+            (rnnr_release(extra=(rnnr_member("t/file", kind=tarfile.SYMTYPE, link="../outside"),)),
+             "unsupported member"),
+            (rnnr_release(omit=("t/bin/rnnr",),
+                          extra=(rnnr_member("t/bin/rnnr", kind=tarfile.LNKTYPE, link="t/bin/t"),)),
+             "unsupported member"),
+        )
+        for assets, error in cases:
+            with self.subTest(error=error):
+                result, errors, _ = self.run_bump(assets)
+                self.assertEqual(result, 1)
+                self.assertIn(error, errors)
+                self.assertFalse(self.formula.exists())
+
+    def test_refuses_truncated_gzip_and_hidden_trailing_tar_contents(self):
+        archive, _ = rnnr_release()
+        cases = (
+            (archive[:-4], "invalid rnnr gzip archive"),
+            (archive + gzip.compress(b"extra"), "invalid end of rnnr archive"),
+        )
+        for corrupted, error in cases:
+            with self.subTest(error=error):
+                result, errors, _ = self.run_bump((corrupted, rnnr_checksums(corrupted)))
+                self.assertEqual(result, 1)
+                self.assertIn(error, errors)
+                self.assertFalse(self.formula.exists())
 
 
 if __name__ == "__main__":
