@@ -19,7 +19,8 @@ class Rnnr < Formula
 
   def install
     libexec.install Dir["*"], ".t-install-version", ".t-release-version"
-    rewrite_shebang detected_python_shebang, libexec/"bin/t", libexec/"bin/rnnr", libexec/"bin/rn"
+    rewrite_shebang detected_python_shebang, libexec/"bin/t", libexec/"bin/rnnr", libexec/"bin/rn",
+                     libexec/"bin/ai-usage"
     marker = {
       formula:     "agenthangar/tap/rnnr",
       opt_libexec: opt_libexec.to_s,
@@ -64,7 +65,7 @@ class Rnnr < Formula
     assert_equal ["rnnr"], bin.children.map { |entry| entry.basename.to_s }
     assert_predicate bin/"rnnr", :symlink?
     assert_equal (libexec/"bin/rnnr").realpath, (bin/"rnnr").realpath
-    %w[t rnnr rn].each do |name|
+    %w[t rnnr rn ai-usage].each do |name|
       assert_predicate libexec/"bin/#{name}", :executable?
     end
     marker = JSON.parse((libexec/".t-homebrew").read)
@@ -77,6 +78,8 @@ class Rnnr < Formula
     assert_equal "example", pipe_output("fzf --filter=example", "example\nother\n", 0).strip
     shell_output("#{bin}/rnnr system integrate </dev/null")
     assert_equal (opt_libexec/"bin/rnnr").to_s, (testpath/"bin/rnnr").readlink.to_s
+    assert_equal (opt_libexec/"bin/ai-usage").to_s, (testpath/"bin/ai-usage").readlink.to_s
+    assert_match "No recorded usage", shell_output("#{testpath}/bin/ai-usage")
     %w[t nosleep rn].each do |name|
       refute_predicate testpath/"bin/#{name}", :symlink?
     end
@@ -85,6 +88,7 @@ class Rnnr < Formula
     assert_equal testpath.realpath.to_s, shell_output("#{testpath}/bin/rnnr repo locate example").strip
     system opt_libexec/"install.sh", "--uninstall"
     refute_predicate testpath/"bin/rnnr", :symlink?
+    refute_predicate testpath/"bin/ai-usage", :symlink?
     assert_match "rnnr v#{version}", shell_output("#{bin}/rnnr --version")
   end
 end

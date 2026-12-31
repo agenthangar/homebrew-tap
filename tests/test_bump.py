@@ -99,7 +99,8 @@ def rnnr_release(version=RNNR_TAG, capability="1", *, omit=(), extra=()):
     entries = (
         rnnr_member("t/.t-release-version", (version + "\n").encode()),
         rnnr_member("t/.t-install-version", (capability + "\n").encode()),
-        *(rnnr_member(f"t/bin/{name}", PYTHON_SCRIPT, 0o755) for name in ("t", "rnnr", "rn")),
+        *(rnnr_member(f"t/{name}", PYTHON_SCRIPT, 0o755)
+          for name in ("bin/t", "bin/rnnr", "bin/rn", "bin/ai-usage")),
         *(rnnr_member(f"t/{name}", b"#!/bin/sh\n", 0o755) for name in
           ("install.sh", "bin/t-workflow-hook", "bin/t-session-start", "bin/nosleep",
            "bin/claude-stamp-tmux", "bin/cursor-beam")),
@@ -153,7 +154,8 @@ class RnnrBumpTests(unittest.TestCase):
         self.assertLess(caveats.index("--uninstall"), caveats.index("brew uninstall --formula agenthangar/tap/rnnr"))
         self.assertIn('DEV_REPOS[example]=\\"$HOME\\"', formula)
         self.assertIn(
-            'rewrite_shebang detected_python_shebang, libexec/"bin/t", libexec/"bin/rnnr", libexec/"bin/rn"',
+            'rewrite_shebang detected_python_shebang, libexec/"bin/t", libexec/"bin/rnnr", libexec/"bin/rn",'
+            '\n                     libexec/"bin/ai-usage"',
             formula,
         )
         links = [line.strip() for line in formula.splitlines() if "install_symlink" in line]
@@ -228,6 +230,8 @@ class RnnrBumpTests(unittest.TestCase):
             (rnnr_release(omit=("t/zsh/detach_formula.py",)), "t/zsh/detach_formula.py"),
             (rnnr_release(omit=("t/libexec/t_workflow.py",)), "t/libexec/t_workflow.py"),
             (rnnr_release(omit=("t/libexec/t_session_log.py",)), "t/libexec/t_session_log.py"),
+            (rnnr_release(omit=("t/libexec/ai_usage.py",)), "t/libexec/ai_usage.py"),
+            (rnnr_release(omit=("t/bin/ai-usage",)), "regular executable t/bin/ai-usage"),
             (rnnr_release(omit=("t/libexec/t_progress.py",)), "t/libexec/t_progress.py"),
             (rnnr_release(omit=("t/libexec/task-router/index.js",)), "t/libexec/task-router/index.js"),
             (rnnr_release(omit=("t/share/runners/broker.yml",)), "t/share/runners/broker.yml"),

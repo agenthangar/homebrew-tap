@@ -25,6 +25,7 @@ RNNR_TEMPLATE = ROOT / "scripts/rnnr.rb.in"
 MAX_ARCHIVE = 64 * 1024 * 1024
 MAX_MEMBERS = 2000
 PYTHON_SHEBANG = re.compile(rb"#! ?/usr/bin/(?:env )?python3(?:\.[0-9]{1,2})?\n")
+PYTHON_COMMANDS = ("bin/t", "bin/rnnr", "bin/rn", "bin/ai-usage")
 # Independently pin capability 1's install.sh preflight and shell dependencies.
 # Never source a downloaded installer in the privileged release writer.
 INSTALL_EXECUTABLES = (
@@ -45,7 +46,7 @@ INSTALL_FILES = """
     libexec/vendor/tomli/py.typed libexec/mlx-models.json libexec/local-models.json
     libexec/nosleep_config.py libexec/nosleep_hotspot.py libexec/nosleep_wifi.py libexec/nosleep_wifi.swift
     libexec/nosleep_credentials.py libexec/nosleep_credentials.swift libexec/t_codex_tab.swift
-    libexec/t_issue_policy.txt libexec/task-router/index.js
+    libexec/t_issue_policy.txt libexec/task-router/index.js libexec/ai_usage.py
 """.split() + [f"libexec/t_{module}.py" for module in """
     core dev remote mcp_policy mcp_setup workflow_install workflow_hook workflow_sessions
     workflow workflow_context workflow_sync design_system channel openevals models model_library
@@ -134,7 +135,8 @@ def _verify_rnnr_members(tar, contents):
             ancestor = members.get(str(parent))
             if ancestor is not None and not ancestor.isdir():
                 raise ValueError("rnnr archive has a file as a parent: " + member.name)
-    for name in ("t/bin/t", "t/bin/rnnr", "t/bin/rn"):
+    for command in PYTHON_COMMANDS:
+        name = "t/" + command
         member = members.get(_member_key(name))
         if (member is None or member.name != name or not member.isfile()
                 or (member.mode & 0o500) != 0o500):
