@@ -229,6 +229,8 @@ class RnnrBumpTests(unittest.TestCase):
             (rnnr_release(omit=("t/libexec/t_progress.py",)), "t/libexec/t_progress.py"),
             (rnnr_release(omit=("t/libexec/task-router/index.js",)), "t/libexec/task-router/index.js"),
             (rnnr_release(omit=("t/share/runners/broker.yml",)), "t/share/runners/broker.yml"),
+            (rnnr_release(omit=("t/share/runners/ec2-mac-bootstrap.sh",)), "t/share/runners/ec2-mac-bootstrap.sh"),
+            (rnnr_release(omit=("t/share/runners/ec2-mac-dispatch.py",)), "t/share/runners/ec2-mac-dispatch.py"),
             (rnnr_release(omit=("t/libexec/t_runtime.py",)), "t/libexec/t_runtime.py"),
             (rnnr_release(omit=("t/bin/t-session-start",)), "t/bin/t-session-start"),
             (rnnr_release(omit=("t/zsh/rnnr.zsh",), extra=(rnnr_member("t/zsh/rnnr.zsh"),)),

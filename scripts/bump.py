@@ -39,7 +39,7 @@ INSTALL_FILES = """
     claude/settings.json.example claude/commands/tpush.md claude/commands/tpop.md
     codex/prompts/tpush.md codex/prompts/tpop.md
     share/runners/broker.yml share/runners/sweeper.yml share/runners/ec2-dispatch.py
-    share/runners/ec2-bootstrap.sh
+    share/runners/ec2-bootstrap.sh share/runners/ec2-mac-bootstrap.sh share/runners/ec2-mac-dispatch.py
     libexec/vendor/SHA256SUMS libexec/vendor/tomli-LICENSE libexec/vendor/tomli/__init__.py
     libexec/vendor/tomli/_parser.py libexec/vendor/tomli/_re.py libexec/vendor/tomli/_types.py
     libexec/vendor/tomli/py.typed libexec/mlx-models.json libexec/local-models.json
