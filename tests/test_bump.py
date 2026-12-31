@@ -103,13 +103,7 @@ def rnnr_release(version=RNNR_TAG, capability="1", *, omit=(), extra=()):
         *(rnnr_member(f"t/{name}", b"#!/bin/sh\n", 0o755) for name in
           ("install.sh", "bin/t-workflow-hook", "bin/t-session-start", "bin/nosleep",
            "bin/claude-stamp-tmux", "bin/cursor-beam")),
-        *(rnnr_member(f"t/{name}", b"fixture\n") for name in
-          ("t.plugin.zsh", "local.zsh.example", "zsh/setup.py", "zsh/rnnr.zsh", "zsh/peer.zsh",
-           "zsh/lifecycle.zsh", "ui/fzf.sh", "claude/settings.json.example", "claude/commands/tpush.md",
-           "claude/commands/tpop.md", "codex/prompts/tpush.md", "codex/prompts/tpop.md",
-           "libexec/t_core.py", "libexec/t_dev.py", "libexec/t_mcp_setup.py", "libexec/t_mcp_policy.py",
-           "libexec/t_workflow_install.py", "libexec/t_workflow_hook.py", "libexec/t_runtime.py",
-           "libexec/t_session_cache.py", "libexec/t_background.py", "libexec/t_remote.py")),
+        *(rnnr_member(f"t/{name}", b"fixture\n") for name in bump.INSTALL_FILES),
     )
     output = io.BytesIO()
     with tarfile.open(fileobj=output, mode="w:gz") as tar:
@@ -153,6 +147,7 @@ class RnnrBumpTests(unittest.TestCase):
         self.assertIn('formula:     "agenthangar/tap/rnnr"', formula)
         self.assertIn('opt_libexec: opt_libexec.to_s', formula)
         self.assertIn('brew:        (HOMEBREW_PREFIX/"bin/brew").to_s', formula)
+        self.assertIn('DEV_REPOS[example]=\\"$HOME\\"', formula)
         self.assertIn(
             'rewrite_shebang detected_python_shebang, libexec/"bin/t", libexec/"bin/rnnr", libexec/"bin/rn"',
             formula,
@@ -224,6 +219,11 @@ class RnnrBumpTests(unittest.TestCase):
             (rnnr_release(omit=("t/install.sh",), extra=(rnnr_member("t/install.sh", b"#!/bin/sh\n"),)),
              "t/install.sh"),
             (rnnr_release(omit=("t/zsh/setup.py",)), "t/zsh/setup.py"),
+            (rnnr_release(omit=("t/zsh/detach_formula.py",)), "t/zsh/detach_formula.py"),
+            (rnnr_release(omit=("t/libexec/t_workflow.py",)), "t/libexec/t_workflow.py"),
+            (rnnr_release(omit=("t/libexec/t_progress.py",)), "t/libexec/t_progress.py"),
+            (rnnr_release(omit=("t/libexec/task-router/index.js",)), "t/libexec/task-router/index.js"),
+            (rnnr_release(omit=("t/share/runners/broker.yml",)), "t/share/runners/broker.yml"),
             (rnnr_release(omit=("t/libexec/t_runtime.py",)), "t/libexec/t_runtime.py"),
             (rnnr_release(omit=("t/bin/t-session-start",)), "t/bin/t-session-start"),
             (rnnr_release(omit=("t/zsh/rnnr.zsh",), extra=(rnnr_member("t/zsh/rnnr.zsh"),)),

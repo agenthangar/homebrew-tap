@@ -76,11 +76,27 @@ class FormulaWriterTests(unittest.TestCase):
 
     def test_other_pr_or_changed_head_is_never_approved(self):
         self.publish()
-        for field, value in (("ref", "renamed"), ("repo", {"full_name": "fork/homebrew-tap"}), ("sha", "0" * 40)):
-            with self.subTest(field=field), patch.dict(self.pr["head"], {field: value}):
-                with self.assertRaisesRegex(ValueError, "pull request"):
-                    self.publish()
+        for side in ("head", "base"):
+            for field, value in (("ref", "renamed"), ("repo", {"full_name": "fork/homebrew-tap"}), ("sha", "0" * 40)):
+                with self.subTest(side=side, field=field), patch.dict(self.pr[side], {field: value}):
+                    with self.assertRaisesRegex(ValueError, "pull request"):
+                        self.publish()
+        with patch.dict(self.pr, state="closed"), self.assertRaisesRegex(ValueError, "pull request"):
+            self.publish()
         self.assertEqual(len(self.merges), 1)
+
+    def test_retry_after_push_creates_a_pr_on_the_same_commit(self):
+        def interrupted(*args):
+            if args[:1] == ("api",) and "?" not in args[1]:
+                raise ConnectionError("interrupted before creation")
+            return self.api(*args)
+
+        with patch.object(writer, "gh", interrupted), self.assertRaises(ConnectionError):
+            writer.publish(TAG, REPO)
+        head = writer.git("rev-parse", "origin/" + BRANCH)
+        self.assertFalse(self.merges)
+        self.publish()
+        self.assertEqual(self.merges[0][-1], head)
 
     def test_old_branch_cannot_override_new_formula_or_base(self):
         self.publish()

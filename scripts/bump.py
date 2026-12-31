@@ -25,20 +25,40 @@ RNNR_TEMPLATE = ROOT / "scripts/rnnr.rb.in"
 MAX_ARCHIVE = 64 * 1024 * 1024
 MAX_MEMBERS = 2000
 PYTHON_SHEBANG = re.compile(rb"#! ?/usr/bin/(?:env )?python3(?:\.[0-9]{1,2})?\n")
-# Capability 1 must actually let a user integrate the package. Check the
-# entry points without executing downloaded code in the release writer.
+# Independently pin capability 1's install.sh preflight and shell dependencies.
+# Never source a downloaded installer in the privileged release writer.
 INSTALL_EXECUTABLES = (
     "install.sh", "bin/t-session-start", "bin/t-workflow-hook", "bin/claude-stamp-tmux",
     "bin/cursor-beam", "bin/nosleep",
 )
-INSTALL_FILES = (
-    "t.plugin.zsh", "local.zsh.example", "zsh/setup.py", "zsh/rnnr.zsh", "zsh/peer.zsh",
-    "zsh/lifecycle.zsh", "ui/fzf.sh", "claude/settings.json.example", "claude/commands/tpush.md",
-    "claude/commands/tpop.md", "codex/prompts/tpush.md", "codex/prompts/tpop.md",
-    "libexec/t_core.py", "libexec/t_dev.py", "libexec/t_remote.py", "libexec/t_mcp_policy.py",
-    "libexec/t_mcp_setup.py", "libexec/t_workflow_install.py", "libexec/t_workflow_hook.py",
-    "libexec/t_runtime.py", "libexec/t_session_cache.py", "libexec/t_background.py",
-)
+INSTALL_FILES = """
+    t.plugin.zsh local.zsh.example ui/fzf.sh scripts/install-release.py LICENSE README.md
+    zsh/setup.py zsh/detach_formula.py zsh/rnnr.zsh zsh/peer.zsh zsh/lifecycle.zsh
+    zsh/nosleep.zsh zsh/nosleep-fallback.zsh zsh/config.zsh zsh/agent.zsh zsh/worktree.zsh
+    zsh/share.zsh zsh/sessions.zsh zsh/remote.zsh zsh/resume.zsh zsh/shim.zsh
+    claude/settings.json.example claude/commands/tpush.md claude/commands/tpop.md
+    codex/prompts/tpush.md codex/prompts/tpop.md
+    share/runners/broker.yml share/runners/sweeper.yml share/runners/ec2-dispatch.py
+    share/runners/ec2-bootstrap.sh
+    libexec/vendor/SHA256SUMS libexec/vendor/tomli-LICENSE libexec/vendor/tomli/__init__.py
+    libexec/vendor/tomli/_parser.py libexec/vendor/tomli/_re.py libexec/vendor/tomli/_types.py
+    libexec/vendor/tomli/py.typed libexec/mlx-models.json libexec/local-models.json
+    libexec/nosleep_config.py libexec/nosleep_hotspot.py libexec/nosleep_wifi.py libexec/nosleep_wifi.swift
+    libexec/nosleep_credentials.py libexec/nosleep_credentials.swift libexec/t_codex_tab.swift
+    libexec/t_issue_policy.txt libexec/task-router/index.js
+""".split() + [f"libexec/t_{module}.py" for module in """
+    core dev remote mcp_policy mcp_setup workflow_install workflow_hook workflow_sessions
+    workflow workflow_context workflow_sync design_system channel openevals models model_library
+    session_inference bridge picker_unified dashboard inference_activity watch_activity watch_jobs
+    assignment_host opencode_assignment task_router desktop_resume runtime runtime_dispatch progress
+    shell_setup onboarding discovery toml codex_socket opencode_inference opencode_workflow issue
+    resume_source lifecycle managed_agent codex_store codex_ownership history candidates config_path
+    session_cache cache_file cache_rollout cache_session_restart live_inventory session_scope
+    session_discovery session_details transcript_io picker_filters picker_viewport picker_theme repos
+    local_worker local_setup local_models local_inference offline runners runner_job runner_host
+    run_inspect watch runner_setup runner_ec2 runner_placement runner_capacity share share_sessions
+    share_context share_flow share_launch share_ui background recovery auto_recovery close_queue
+""".split()]
 
 
 def release_base(formula):

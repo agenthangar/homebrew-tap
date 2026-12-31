@@ -33,6 +33,19 @@ The formula links `rnnr` and keeps its runtime inside the keg. The `t` formula
 continues to provide `t` and `nosleep`; the separately released macOS companion
 cask provides the app and `rn`.
 
+Before removing an integrated formula, check `rnnr mcp status`. Move any
+`sessions` registrations that use this CLI to a surviving installation. For
+the Mac companion, use **Set Up rnnr… → Update Integration**. Then disconnect
+the account while the formula is still installed:
+
+```sh
+"$(brew --prefix agenthangar/tap/rnnr)/libexec/install.sh" --uninstall &&
+  brew uninstall --formula agenthangar/tap/rnnr
+```
+
+Resolve any reported custom hooks or background jobs before retrying. Open a
+fresh shell afterward and reconnect your clients in the surviving app.
+
 ## dotfiles
 
 ```sh

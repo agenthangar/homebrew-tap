@@ -63,7 +63,10 @@ class Rnnr < Formula
       refute_predicate testpath/"bin/#{name}", :symlink?
     end
     (testpath/".config/t").mkpath
-    File.write(testpath/".config/t/local.zsh", "DEV_REPOS[example]=\"$HOME\"\n")
+    File.write(testpath/".config/t/local.zsh", "DEV_REPOS[example]=\"$$HOME\"\n")
     assert_equal testpath.realpath.to_s, shell_output("#{testpath}/bin/rnnr repo locate example").strip
+    system opt_libexec/"install.sh", "--uninstall"
+    refute_predicate testpath/"bin/rnnr", :symlink?
+    assert_match "rnnr v#{version}", shell_output("#{bin}/rnnr --version")
   end
 end
