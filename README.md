@@ -37,7 +37,8 @@ To use the formula's shell integration after an archive or checkout install,
 invoke it by its full path. Open a new terminal and check `type -a rnnr t rn`.
 
 ```sh
-"$(brew --prefix --formula agenthangar/tap/rnnr)/libexec/bin/rnnr" system integrate
+rnnr_prefix="$(brew --prefix --installed agenthangar/tap/rnnr)" &&
+  "$rnnr_prefix/libexec/bin/rnnr" system integrate
 ```
 
 Before removing an integrated formula, check `rnnr mcp status`. Move any
@@ -46,7 +47,8 @@ the Mac companion, use **Set Up rnnr… → Update Integration**. Then disconnec
 the account while the formula is still installed:
 
 ```sh
-"$(brew --prefix --formula agenthangar/tap/rnnr)/libexec/install.sh" --uninstall &&
+rnnr_prefix="$(brew --prefix --installed agenthangar/tap/rnnr)" &&
+  "$rnnr_prefix/libexec/install.sh" --uninstall &&
   brew uninstall --formula agenthangar/tap/rnnr
 ```
 
