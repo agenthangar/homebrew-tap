@@ -230,6 +230,7 @@ class RnnrBumpTests(unittest.TestCase):
             (rnnr_release(omit=("t/zsh/detach_formula.py",)), "t/zsh/detach_formula.py"),
             (rnnr_release(omit=("t/libexec/t_workflow.py",)), "t/libexec/t_workflow.py"),
             (rnnr_release(omit=("t/libexec/t_session_log.py",)), "t/libexec/t_session_log.py"),
+            (rnnr_release(omit=("t/libexec/t_origin.py",)), "t/libexec/t_origin.py"),
             (rnnr_release(omit=("t/libexec/ai_usage.py",)), "t/libexec/ai_usage.py"),
             (rnnr_release(omit=("t/bin/ai-usage",)), "regular executable t/bin/ai-usage"),
             (rnnr_release(omit=("t/libexec/t_progress.py",)), "t/libexec/t_progress.py"),
