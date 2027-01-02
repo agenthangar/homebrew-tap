@@ -13,13 +13,32 @@ jobs:
       matrix:
         os: [macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
+    env:
+      # Keep Homebrew on the checked-out tap revision during installs.
+      HOMEBREW_NO_AUTO_UPDATE: "1"
     steps:
+      - uses: actions/checkout@v7
+        if: startsWith(github.head_ref, 'automation/rnnr-')
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+      - name: Reverify the automation head against the base and published release
+        if: startsWith(github.head_ref, 'automation/rnnr-')
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 scripts/bump.py --formula rnnr --version "${HEAD_REF#automation/rnnr-}"
+          git add -- Formula/rnnr.rb
+          git fetch --no-tags --depth=2 origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          test "$(git show -s --format='%T %P' FETCH_HEAD)" = "$(git write-tree) $(git rev-parse HEAD)"
       - uses: actions/checkout@v7
       - uses: Homebrew/actions/setup-homebrew@fd832223f9f99ebf0244dd20658680e5d4aca049 # 2026.08.03.2
         with:
           core: true
           cask: false
-      - name: Check maintainer bump logic
+      - name: Run tap unit tests
         run: python3 -m unittest discover -s tests
       - name: Install and test the local tap
         run: |
@@ -33,3 +52,13 @@ jobs:
         run: |
           "$(brew --prefix python@3.14)/bin/python3.14" scripts/check-t-session-cache.py \
             "$(brew --prefix agenthangar/tap/t)/libexec"
+      - name: Check formula coexistence in both installation orders
+        if: ${{ hashFiles('Formula/rnnr.rb', 'Casks/rnnr.rb') != '' }}
+        run: |
+          test -f Formula/rnnr.rb
+          brew audit --strict --online --formula agenthangar/tap/rnnr
+          args=()
+          if [[ "$RUNNER_OS" == macOS && -f Casks/rnnr.rb ]]; then
+            args+=(--cask)
+          fi
+          python3 scripts/check-rnnr-coexistence.py "${args[@]}"

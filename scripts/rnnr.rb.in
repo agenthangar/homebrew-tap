@@ -1,0 +1,94 @@
+# frozen_string_literal: true
+
+require "json"
+
+class Rnnr < Formula
+  include Language::Python::Shebang
+
+  desc "Coding-agent sessions in isolated Git worktrees and tmux"
+  homepage "https://github.com/agenthangar/rnnr"
+  url "$url"
+  sha256 "$digest"
+  license "MIT"
+
+  depends_on "fzf"
+  depends_on "git"
+  depends_on "python@3.14"
+  depends_on "tmux"
+  depends_on "zsh"
+
+  def install
+    libexec.install Dir["*"], ".t-install-version", ".t-release-version"
+    rewrite_shebang detected_python_shebang, libexec/"bin/t", libexec/"bin/rnnr", libexec/"bin/rn",
+                     libexec/"bin/ai-usage"
+    marker = {
+      formula:     "agenthangar/tap/rnnr",
+      opt_libexec: opt_libexec.to_s,
+      brew:        (HOMEBREW_PREFIX/"bin/brew").to_s,
+    }
+    (libexec/".t-homebrew").write("#{JSON.generate(marker)}\n")
+    bin.install_symlink libexec/"bin/rnnr"
+  end
+
+  def caveats
+    <<~EOS
+      To use the formula for shell integration, including after a checkout install:
+        "#{opt_libexec}/bin/rnnr" system integrate
+      Open a new terminal and check which commands are active with `type -a rnnr t rn`.
+
+      Before removing the formula, check `rnnr mcp status` and move any
+      registrations that use this CLI. Then detach its hooks and services:
+        "#{opt_libexec}/install.sh" --uninstall
+      Only after that succeeds, run:
+        brew uninstall --formula agenthangar/tap/rnnr
+    EOS
+  end
+
+  test do
+    ENV["HOME"] = testpath.to_s
+    ENV["XDG_CONFIG_HOME"] = (testpath/".config").to_s
+    ENV["XDG_DATA_HOME"] = (testpath/".local/share").to_s
+    ENV["XDG_CACHE_HOME"] = (testpath/".cache").to_s
+    ENV["XDG_STATE_HOME"] = (testpath/".local/state").to_s
+    ENV["XDG_RUNTIME_DIR"] = ENV.fetch("HOMEBREW_TEMP")
+    ENV["TMUX_TMPDIR"] = ENV.fetch("HOMEBREW_TEMP")
+    ENV["ZDOTDIR"] = testpath.to_s
+    ENV["CODEX_HOME"] = (testpath/".codex").to_s
+    ENV["CLAUDE_CONFIG_DIR"] = (testpath/".claude").to_s
+    ENV["T_LOCAL_RC"] = (testpath/".config/t/local.zsh").to_s
+    ENV["T_NO_MCP"] = "1"
+    ENV["T_NO_CODEX_HOOKS"] = "1"
+    ENV["T_NO_TRUST"] = "1"
+    ENV["T_NO_PERMISSIONS"] = "1"
+    ENV["TMUX"] = ""
+    ENV["T_NO_UPDATE_CHECK"] = "1"
+    assert_equal ["rnnr"], bin.children.map { |entry| entry.basename.to_s }
+    assert_predicate bin/"rnnr", :symlink?
+    assert_equal (libexec/"bin/rnnr").realpath, (bin/"rnnr").realpath
+    %w[t rnnr rn ai-usage].each do |name|
+      assert_predicate libexec/"bin/#{name}", :executable?
+    end
+    marker = JSON.parse((libexec/".t-homebrew").read)
+    assert_equal "agenthangar/tap/rnnr", marker.fetch("formula")
+    assert_equal opt_libexec.to_s, marker.fetch("opt_libexec")
+    assert_equal (HOMEBREW_PREFIX/"bin/brew").to_s, marker.fetch("brew")
+    assert_match "rnnr v#{version}", shell_output("#{bin}/rnnr --version")
+    ENV.delete("FZF_DEFAULT_OPTS")
+    ENV.delete("FZF_DEFAULT_OPTS_FILE")
+    assert_equal "example", pipe_output("fzf --filter=example", "example\nother\n", 0).strip
+    shell_output("#{bin}/rnnr system integrate </dev/null")
+    assert_equal (opt_libexec/"bin/rnnr").to_s, (testpath/"bin/rnnr").readlink.to_s
+    assert_equal (opt_libexec/"bin/ai-usage").to_s, (testpath/"bin/ai-usage").readlink.to_s
+    assert_match "No recorded usage", shell_output("#{testpath}/bin/ai-usage")
+    %w[t nosleep rn].each do |name|
+      refute_predicate testpath/"bin/#{name}", :symlink?
+    end
+    (testpath/".config/t").mkpath
+    File.write(testpath/".config/t/local.zsh", "DEV_REPOS[example]=\"$$HOME\"\n")
+    assert_equal testpath.realpath.to_s, shell_output("#{testpath}/bin/rnnr repo locate example").strip
+    system opt_libexec/"install.sh", "--uninstall"
+    refute_predicate testpath/"bin/rnnr", :symlink?
+    refute_predicate testpath/"bin/ai-usage", :symlink?
+    assert_match "rnnr v#{version}", shell_output("#{bin}/rnnr --version")
+  end
+end

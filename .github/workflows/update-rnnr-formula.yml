@@ -1,0 +1,42 @@
+name: Update rnnr formula
+on:
+  repository_dispatch:
+    types: [rnnr-release]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published rnnr CLI release tag (vX.Y.Z)
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: update-rnnr-formula
+  cancel-in-progress: false
+jobs:
+  bump:
+    if: github.event_name == 'workflow_dispatch' || github.event.client_payload.repository == 'agenthangar/rnnr'
+    runs-on: ubuntu-latest
+    env:
+      RNNR_TAG: ${{ github.event.client_payload.tag || inputs.tag }}
+    steps:
+      - name: Get tap-scoped GitHub App token
+        id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.T_FORMULA_APP_CLIENT_ID }}
+          private-key: ${{ secrets.T_FORMULA_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          token: ${{ steps.app.outputs.token }}
+      - name: Verify published release and create or bump formula
+        run: python3 scripts/bump.py --formula rnnr --version "$RNNR_TAG"
+      - name: Test bump logic
+        run: python3 -m unittest discover -s tests
+      - name: Open and auto-merge formula PR
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: python3 scripts/rnnr_pr.py "$RNNR_TAG"
