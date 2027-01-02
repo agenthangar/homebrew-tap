@@ -5,6 +5,7 @@ import argparse
 import gzip
 import hashlib
 import io
+import json
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -223,6 +224,13 @@ def main(argv=None):
     base = f"{releases}/download/{args.version}" if args.version else f"{releases}/latest/download"
     path = RNNR_FORMULA if args.formula == "rnnr" else FORMULA
     try:
+        if args.formula == "rnnr":
+            metadata = json.loads(download(
+                f"https://api.github.com/repos/agenthangar/rnnr/releases/tags/{args.version}"))
+            if (not isinstance(metadata, dict) or metadata.get("tag_name") != args.version
+                    or metadata.get("immutable") is not True or metadata.get("draft") is not False
+                    or metadata.get("prerelease") is not False or not metadata.get("published_at")):
+                raise ValueError("expected an immutable published stable rnnr release for " + args.version)
         archive = download(base + "/" + asset)
         sums = download(base + "/SHA256SUMS")
         version, digest = verify(archive, sums, args.version, formula=args.formula)

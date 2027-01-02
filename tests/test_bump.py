@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import importlib.util
 import io
+import json
 from pathlib import Path
 import tarfile
 import tempfile
@@ -126,11 +127,24 @@ class RnnrBumpTests(unittest.TestCase):
         formula.start()
         self.addCleanup(formula.stop)
 
-    def run_bump(self, assets, tag=RNNR_TAG, *options):
-        with patch.object(bump, "download", side_effect=assets) as downloaded:
+    def run_bump(self, assets, tag=RNNR_TAG, *options, **overrides):
+        metadata = dict(tag_name=tag, immutable=True, draft=False, prerelease=False,
+                        published_at="2026-12-31T00:00:00Z")
+        metadata.update(overrides)
+        with patch.object(bump, "download", side_effect=[json.dumps(metadata).encode(), *assets]) as downloaded:
             with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as errors:
                 result = bump.main(["--formula", "rnnr", "--version", tag, *options])
         return result, errors.getvalue(), downloaded.call_args_list
+
+    def test_requires_immutable_published_stable_release_before_asset_download(self):
+        for invalid in (dict(immutable=False), dict(immutable=None), dict(draft=True),
+                        dict(prerelease=True), dict(published_at=None), dict(tag_name="v42.7.1")):
+            with self.subTest(invalid=invalid):
+                result, errors, urls = self.run_bump([], **invalid)
+                self.assertEqual(result, 1)
+                self.assertIn("immutable published stable", errors)
+                self.assertEqual(len(urls), 1)
+                self.assertFalse(self.formula.exists())
 
     def test_creates_formula_only_after_verification(self):
         assets = rnnr_release(extra=(rnnr_member("t", mode=0o755, kind=tarfile.DIRTYPE),))
@@ -138,7 +152,8 @@ class RnnrBumpTests(unittest.TestCase):
         self.assertEqual(result, 0, errors)
         self.assertFalse(self.formula.exists())
         base = f"https://github.com/agenthangar/rnnr/releases/download/{RNNR_TAG}"
-        self.assertEqual(urls, [call(f"{base}/rnnr.tar.gz"), call(f"{base}/SHA256SUMS")])
+        self.assertEqual(urls, [call(f"https://api.github.com/repos/agenthangar/rnnr/releases/tags/{RNNR_TAG}"),
+                                call(f"{base}/rnnr.tar.gz"), call(f"{base}/SHA256SUMS")])
 
         result, errors, _ = self.run_bump(assets)
         self.assertEqual(result, 0, errors)
